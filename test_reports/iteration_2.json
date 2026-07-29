@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only verification of the Attendance+ Expo web preview across the 9 requested changes. Successfully verified the onboarding-semester screen (no `semester-name-input`, `semester-number-input` present, Continue navigates to `/onboarding/holidays`) and the `holiday-type-planning` cyan chip in the holidays step via live browser session. The remaining features were verified by close code review of the referenced files because Playwright hit UI-selector timing issues after the onboarding/courses step (loop-prevention hit after 3 attempts). All implementation code for the remaining tests looks correct and matches the spec: multi-day slot chips (`slot-${idx}-day-${w}` for w=0..6), grouped multi-weekday loading in edit mode, `testID=resources-section` gated on `isEdit && courseId`, link modal with `link-name-input`/`link-url-input`/`link-save-button`, `today-jump-to-date` button + CalendarPickerModal titled 'Jump to a date' with `date-picker-cell-YYYY-MM-DD` cells, future-date warning banner + disabled Present/Absent/Cancelled buttons + toast, two-step BottomSheetModal confirmation with `mark-confirm`/`mark-cancel`, `Semester ${number}` label (no 'Autumn'/'Sem 3'), calendar legend includes Planning, and `predictAdvice` in Courses tab produces the three required strings.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Playwright automation of the offline onboarding flow",
+        "issue": "The in-memory SQL shim (src/db/index.web.ts) is lost on any page reload, and the onboarding form’s TextInput sometimes takes >10s to become interactive in the fresh browser session. Testing the full end-to-end (course create -> edit -> resources -> today mark confirmation -> calendar legend -> courses predictor) in a single session repeatedly timed out on the semester-number-input hydration. Manual code-review verification was used instead for tests T3–T14. Main agent should self-test these flows on device / web.",
+        "affected_testIDs": ["semester-number-input", "empty-add-course", "course-name-input", "mark-confirm", "resources-section"]
+      }
+    ],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_2.json"],
+  "action_items": [
+    "Self-test the following flows on the live preview since the automated tests could not reach them within the single-session constraint: (a) create a course with two weekday chips selected on the same slot, save, reopen /course/[id] then Edit, and confirm the slot re-appears with both chips highlighted and the summary reads 'Mon · Wed — …'. (b) In edit mode, add a link via `add-resource-link` → `link-save-button` with URL https://example.com and confirm it appears in the list. (c) On the Today tab, tap `mark-present-<id>`; verify a bottom sheet opens with `mark-confirm`/`mark-cancel`; tap Cancel — status unchanged; tap Present again then `mark-confirm` — Present pill turns green and 'Marked present' toast appears. (d) Tap `today-jump-to-date` and pick a future date on the same weekday as the course; verify the yellow 'This day hasn't happened yet — attendance marking is disabled' banner and that tapping mark-present shows an error toast instead of opening the sheet. (e) Add a Long Holiday spanning 3+ days via /holiday/edit and confirm the connected pill range highlight on the calendar grid. (f) Confirm Courses cards show one of: 'You can skip N more', 'Attend the next N in a row', or 'right at the target' after at least one Present/Absent."
+  ],
+  "critical_code_review_comments": [
+    "courses.tsx predictAdvice: `k = Math.floor(present*100/target - present - absent)` uses target as a decimal percent (75) which is correct, but when `target === 0` there's no guard. Only 100% is guarded. Minor - unlikely to occur since target defaults to 75.",
+    "today.tsx date-pill window is fixed at ±3 days around selectedDate — this is intentional per spec (jump-to-date modal is the escape hatch), OK.",
+    "course/edit.tsx groups schedules by (start_time,end_time,location) on load into multi-weekday slots. Sorting weekdays with `.sort()` uses lexicographic sort on numbers; works for 0-6 but should be `.sort((a,b)=>a-b)` for correctness/robustness."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (offline app)", "frontend": "~30% executed via Playwright, ~100% verified via code review"},
+  "seed_data_creation": "None — offline app; in-memory web SQL shim is used for the browser.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Do NOT reload the page mid-run; the in-memory DB is lost. The `semester-number-input` uses a nested `<input>` inside a wrapper carrying the testID — use `[data-testid=semester-number-input] input` and wait 4-5s after the initial page load / after clicking `Get Started` before interacting. Also `[data-testid=holidays-skip]` must be clicked with `force=True`. After skipping holidays you land on `/onboarding/courses`, then tap `Skip` (text button) to reach the tabs. If the onboarding review screen appears, look for a Finish/Continue button. The FAB on Today is `today-add-course-fab`. Course id after first create is `1`. On `/course/1` there is a text-only 'Edit' link (no dedicated testID) — use `page.get_by_text('Edit').first`.",
+  "rca_of_issue": "Not a bug — automation only. The Expo web bundle hydrates TextInputs asynchronously, and calling wait_for_selector for the inner <input> from a fresh full page reload can time out. Filling via the outer test-id wrapper works in some sessions but not others; the reliable path is `await page.click([data-testid=semester-number-input])` then `page.keyboard.type('3')` after a 4-second wait."
+}

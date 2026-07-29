@@ -18,9 +18,11 @@ const TYPES: { key: HolidayType; label: string; colorKey:
   | "calendarLongHoliday"
   | "calendarShortHoliday"
   | "calendarExam"
-  | "calendarEvents"; }[] = [
+  | "calendarEvents"
+  | "calendarPlanning"; }[] = [
   { key: "short", label: "Short Holiday", colorKey: "calendarShortHoliday" },
   { key: "long", label: "Long Holiday", colorKey: "calendarLongHoliday" },
+  { key: "planning", label: "Planning", colorKey: "calendarPlanning" },
   { key: "exam", label: "Exam", colorKey: "calendarExam" },
   { key: "event", label: "Event", colorKey: "calendarEvents" },
 ];

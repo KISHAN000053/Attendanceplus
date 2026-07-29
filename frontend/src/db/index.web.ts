@@ -6,7 +6,7 @@
 // Re-export the type surfaces the rest of the codebase relies on.
 
 export type AttendanceStatus = "present" | "absent" | "cancelled" | "unmarked";
-export type HolidayType = "short" | "long" | "exam" | "event";
+export type HolidayType = "short" | "long" | "exam" | "event" | "planning";
 export type ResourceKind = "file" | "link";
 export type LinkKind = "youtube" | "drive" | "website";
 

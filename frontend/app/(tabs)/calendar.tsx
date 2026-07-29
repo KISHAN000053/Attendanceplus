@@ -1,14 +1,15 @@
-// Academic Calendar tab — monthly grid with colored day dots and tap-to-view bottom sheet.
+// Academic Calendar tab — monthly grid with holiday ranges highlighted as
+// connected pills, and a semester overview card.
 
 import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Card } from "@/src/components/ui";
-import { HolidayType, Semester } from "@/src/db";
+import { Card } from "@/src/components/ui";
+import { Holiday, HolidayType, Semester } from "@/src/db";
 import {
   SessionWithCourse,
   calendarMonthEvents,
@@ -30,18 +31,34 @@ import {
 import { useTheme } from "@/src/theme/ThemeContext";
 import { radius, spacing, weight } from "@/src/theme/tokens";
 
-const LEGEND: { key: HolidayType | "today"; label: string; colorKey:
+type CalendarColorKey =
   | "calendarToday"
   | "calendarLongHoliday"
   | "calendarShortHoliday"
   | "calendarExam"
-  | "calendarEvents"; }[] = [
+  | "calendarEvents"
+  | "calendarPlanning";
+
+const LEGEND: { key: HolidayType | "today"; label: string; colorKey: CalendarColorKey }[] = [
   { key: "today", label: "Today", colorKey: "calendarToday" },
   { key: "long", label: "Long Holiday", colorKey: "calendarLongHoliday" },
   { key: "short", label: "Short Holiday", colorKey: "calendarShortHoliday" },
+  { key: "planning", label: "Planning", colorKey: "calendarPlanning" },
   { key: "exam", label: "Exam", colorKey: "calendarExam" },
   { key: "event", label: "Event", colorKey: "calendarEvents" },
 ];
+
+function holidayColorKey(t: HolidayType): CalendarColorKey {
+  return t === "long"
+    ? "calendarLongHoliday"
+    : t === "short"
+      ? "calendarShortHoliday"
+      : t === "exam"
+        ? "calendarExam"
+        : t === "event"
+          ? "calendarEvents"
+          : "calendarPlanning";
+}
 
 export default function CalendarTab() {
   const { colors } = useTheme();
@@ -53,7 +70,8 @@ export default function CalendarTab() {
   const [monthData, setMonthData] = useState<{
     sessionsByDate: Record<string, number>;
     holidayByDate: Record<string, HolidayType>;
-  }>({ sessionsByDate: {}, holidayByDate: {} });
+    holidays: Holiday[];
+  }>({ sessionsByDate: {}, holidayByDate: {}, holidays: [] });
 
   const [selectedISO, setSelectedISO] = useState<string | null>(null);
   const [sheetSessions, setSheetSessions] = useState<SessionWithCourse[]>([]);
@@ -112,6 +130,16 @@ export default function CalendarTab() {
     setAnchor((cur) => new Date(cur.getFullYear(), cur.getMonth() + delta, 1));
   }
 
+  // Sort upcoming holidays for overview.
+  const upcomingHolidays = useMemo(() => {
+    if (!semester) return [] as Holiday[];
+    const today = todayISO();
+    return monthData.holidays
+      .filter((h) => h.end_date >= today)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date))
+      .slice(0, 5);
+  }, [monthData.holidays, semester]);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.surface }}>
@@ -127,7 +155,7 @@ export default function CalendarTab() {
                   letterSpacing: -0.4,
                 }}
               >
-                {semester ? semester.name : "No semester"}
+                {semester ? `Semester ${semester.number}` : "No semester"}
               </Text>
               {semester ? (
                 <Text style={{ color: colors.muted, fontSize: 13, marginTop: 2 }}>
@@ -152,7 +180,7 @@ export default function CalendarTab() {
             >
               <Ionicons name="add" size={16} color={colors.onBrandPrimary} />
               <Text style={{ color: colors.onBrandPrimary, fontWeight: weight.semibold, fontSize: 13 }}>
-                Add Holiday
+                Add
               </Text>
             </Pressable>
           </View>
@@ -182,9 +210,15 @@ export default function CalendarTab() {
             >
               <Ionicons name="chevron-back" size={18} color={colors.onSurface} />
             </Pressable>
-            <Text style={{ color: colors.onSurface, fontSize: 18, fontWeight: weight.semibold }}>
-              {MONTH_LONG[anchor.getMonth()]} {anchor.getFullYear()}
-            </Text>
+            <Pressable
+              testID="calendar-jump-to-today"
+              onPress={() => setAnchor(new Date())}
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <Text style={{ color: colors.onSurface, fontSize: 18, fontWeight: weight.semibold }}>
+                {MONTH_LONG[anchor.getMonth()]} {anchor.getFullYear()}
+              </Text>
+            </Pressable>
             <Pressable
               testID="calendar-next-month"
               onPress={() => shiftMonth(1)}
@@ -224,71 +258,97 @@ export default function CalendarTab() {
               const active = c.iso === todayISO();
               const holidayType = c.iso ? monthData.holidayByDate[c.iso] : undefined;
               const hasSessions = c.iso && (monthData.sessionsByDate[c.iso] ?? 0) > 0;
-              const dotColor = active
-                ? colors.calendarToday
-                : holidayType === "long"
-                  ? colors.calendarLongHoliday
-                  : holidayType === "short"
-                    ? colors.calendarShortHoliday
-                    : holidayType === "exam"
-                      ? colors.calendarExam
-                      : holidayType === "event"
-                        ? colors.calendarEvents
-                        : null;
+              const rangeColor = holidayType ? colors[holidayColorKey(holidayType)] : null;
+              // Range start/end detection for pill continuity.
+              const prevISO = c.iso ? toISODate(addDays(fromISODate(c.iso), -1)) : null;
+              const nextISO = c.iso ? toISODate(addDays(fromISODate(c.iso), 1)) : null;
+              const prevSame = prevISO && monthData.holidayByDate[prevISO] === holidayType;
+              const nextSame = nextISO && monthData.holidayByDate[nextISO] === holidayType;
+              const weekdayIdx = i % 7;
+              const isWeekStart = weekdayIdx === 0;
+              const isWeekEnd = weekdayIdx === 6;
+              const roundLeft = !prevSame || isWeekStart;
+              const roundRight = !nextSame || isWeekEnd;
               return (
-                <Pressable
+                <View
                   key={i}
-                  disabled={!c.iso}
-                  onPress={() => c.iso && openDay(c.iso)}
-                  testID={c.iso ? `cal-cell-${c.iso}` : undefined}
                   style={{
                     width: `${100 / 7}%`,
                     aspectRatio: 1,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: 3,
+                    padding: 2,
+                    position: "relative",
                   }}
                 >
-                  <View
+                  {rangeColor && !active && (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: "absolute",
+                        top: "18%",
+                        bottom: "18%",
+                        left: prevSame && !isWeekStart ? 0 : "8%",
+                        right: nextSame && !isWeekEnd ? 0 : "8%",
+                        backgroundColor: rangeColor + "33",
+                        borderTopLeftRadius: roundLeft ? 999 : 0,
+                        borderBottomLeftRadius: roundLeft ? 999 : 0,
+                        borderTopRightRadius: roundRight ? 999 : 0,
+                        borderBottomRightRadius: roundRight ? 999 : 0,
+                      }}
+                    />
+                  )}
+                  <Pressable
+                    disabled={!c.iso}
+                    onPress={() => c.iso && openDay(c.iso)}
+                    testID={c.iso ? `cal-cell-${c.iso}` : undefined}
                     style={{
-                      width: "88%",
-                      height: "88%",
-                      borderRadius: radius.md,
+                      width: "100%",
+                      height: "100%",
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: active ? colors.calendarToday : "transparent",
-                      borderWidth: !active && hasSessions ? 1 : 0,
-                      borderColor: colors.border,
                     }}
                   >
-                    {c.day !== null && (
-                      <>
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: radius.pill,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: active ? colors.calendarToday : "transparent",
+                        borderWidth: rangeColor && !active ? 1 : 0,
+                        borderColor: rangeColor ?? colors.border,
+                      }}
+                    >
+                      {c.day !== null && (
                         <Text
                           style={{
-                            color: active ? "#FFF" : colors.onSurface,
-                            fontSize: 14,
-                            fontWeight: active ? weight.semibold : weight.medium,
+                            color: active
+                              ? "#FFF"
+                              : rangeColor
+                                ? rangeColor
+                                : colors.onSurface,
+                            fontSize: 13,
+                            fontWeight: active || rangeColor ? weight.semibold : weight.medium,
                           }}
                         >
                           {c.day}
                         </Text>
-                        {dotColor && !active ? (
-                          <View
-                            style={{
-                              width: 6,
-                              height: 6,
-                              borderRadius: 3,
-                              backgroundColor: dotColor,
-                              marginTop: 2,
-                            }}
-                          />
-                        ) : (
-                          <View style={{ height: 8, marginTop: 2 }} />
-                        )}
-                      </>
-                    )}
-                  </View>
-                </Pressable>
+                      )}
+                    </View>
+                    {hasSessions && !active && !rangeColor ? (
+                      <View
+                        style={{
+                          position: "absolute",
+                          bottom: 6,
+                          width: 4,
+                          height: 4,
+                          borderRadius: 2,
+                          backgroundColor: colors.onSurface,
+                        }}
+                      />
+                    ) : null}
+                  </Pressable>
+                </View>
               );
             })}
           </View>
@@ -299,7 +359,7 @@ export default function CalendarTab() {
           <Text style={{ color: colors.onSurface, fontWeight: weight.semibold, fontSize: 14, marginBottom: 10 }}>
             Legend
           </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {LEGEND.map((l) => (
               <View
                 key={l.key}
@@ -310,19 +370,67 @@ export default function CalendarTab() {
                   paddingHorizontal: 10,
                   height: 28,
                   borderRadius: radius.pill,
-                  backgroundColor: colors.surfaceTertiary,
+                  backgroundColor: colors[l.colorKey] + "22",
                 }}
               >
                 <View
                   style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors[l.colorKey] }}
                 />
-                <Text style={{ color: colors.onSurfaceTertiary, fontSize: 12, fontWeight: weight.medium }}>
+                <Text style={{ color: colors[l.colorKey], fontSize: 12, fontWeight: weight.semibold }}>
                   {l.label}
                 </Text>
               </View>
             ))}
           </View>
         </Card>
+
+        {/* Semester overview */}
+        {semester && (
+          <Card style={{ marginTop: spacing.lg, padding: spacing.lg, gap: spacing.md }}>
+            <Text style={{ color: colors.onSurface, fontWeight: weight.semibold, fontSize: 14 }}>
+              Coming up
+            </Text>
+            {upcomingHolidays.length === 0 ? (
+              <Text style={{ color: colors.muted, fontSize: 13 }}>
+                Nothing planned yet. Tap “Add” to mark holidays, exams, events or planning windows.
+              </Text>
+            ) : (
+              upcomingHolidays.map((h) => {
+                const cKey = holidayColorKey(h.type);
+                return (
+                  <View
+                    key={h.id}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      paddingVertical: 6,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: colors[cKey],
+                      }}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: colors.onSurface, fontSize: 14, fontWeight: weight.medium }}>
+                        {h.name}
+                      </Text>
+                      <Text style={{ color: colors.muted, fontSize: 12 }}>
+                        {prettyDate(h.start_date)}
+                        {h.start_date !== h.end_date ? ` — ${prettyDate(h.end_date)}` : ""} ·{" "}
+                        {h.type.toUpperCase()}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </Card>
+        )}
       </ScrollView>
 
       {/* Day bottom sheet */}
@@ -351,11 +459,17 @@ export default function CalendarTab() {
                     Holidays & Events
                   </Text>
                   {sheetHolidays.map((h) => (
-                    <HolidayRow key={h.id} name={h.name} type={h.type} description={h.description ?? undefined} onDelete={async () => {
-                      await deleteHoliday(h.id);
-                      await load();
-                      sheetRef.current?.dismiss();
-                    }} />
+                    <HolidayRow
+                      key={h.id}
+                      name={h.name}
+                      type={h.type}
+                      description={h.description ?? undefined}
+                      onDelete={async () => {
+                        await deleteHoliday(h.id);
+                        await load();
+                        sheetRef.current?.dismiss();
+                      }}
+                    />
                   ))}
                 </View>
               )}
@@ -426,14 +540,7 @@ function HolidayRow({
   onDelete: () => void;
 }) {
   const { colors } = useTheme();
-  const cKey =
-    type === "long"
-      ? "calendarLongHoliday"
-      : type === "short"
-        ? "calendarShortHoliday"
-        : type === "exam"
-          ? "calendarExam"
-          : "calendarEvents";
+  const cKey = holidayColorKey(type);
   return (
     <View
       style={{

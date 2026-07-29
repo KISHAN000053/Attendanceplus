@@ -490,6 +490,7 @@ export async function calendarMonthEvents(
 ): Promise<{
   sessionsByDate: Record<string, number>;
   holidayByDate: Record<string, HolidayType>;
+  holidays: Holiday[];
 }> {
   const db = getDB();
   const sessions = await db.getAllAsync<{ date: string; c: number }>(
@@ -516,7 +517,7 @@ export async function calendarMonthEvents(
   for (const s of sessions) sessionsByDate[s.date] = s.c;
 
   const holidayByDate: Record<string, HolidayType> = {};
-  const priority: Record<HolidayType, number> = { exam: 4, event: 3, long: 2, short: 1 };
+  const priority: Record<HolidayType, number> = { exam: 5, event: 4, long: 3, short: 2, planning: 1 };
   for (const h of holidays) {
     // Fill every day in range that falls in this month.
     let d = fromISODate(h.start_date);
@@ -531,7 +532,7 @@ export async function calendarMonthEvents(
     }
   }
 
-  return { sessionsByDate, holidayByDate };
+  return { sessionsByDate, holidayByDate, holidays };
 }
 
 // -------- Resources --------

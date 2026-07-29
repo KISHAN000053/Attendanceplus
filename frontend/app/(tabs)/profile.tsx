@@ -283,7 +283,7 @@ export default function ProfileTab() {
                 >
                   <View>
                     <Text style={{ color: colors.onSurface, fontSize: 15, fontWeight: weight.medium }}>
-                      {s.name} · Sem {s.number}
+                      Semester {s.number}
                     </Text>
                     <Text style={{ color: colors.muted, fontSize: 12 }}>
                       {prettyDate(s.start_date)} — {prettyDate(s.end_date)}

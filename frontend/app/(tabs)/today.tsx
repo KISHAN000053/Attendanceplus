@@ -1,3 +1,4 @@
+import { BottomSheetBackdrop, BottomSheetModal, BottomSheetView } from "@gorhom/bottom-sheet";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CalendarPickerModal } from "@/src/components/CalendarPickerModal";
 import { EditSessionSheet, EditSessionSheetRef } from "@/src/components/EditSessionSheet";
 import { useToast } from "@/src/components/Toast";
 import { Card } from "@/src/components/ui";
@@ -26,6 +28,7 @@ import {
 import {
   addDays,
   formatTime12h,
+  fromISODate,
   greeting,
   prettyDateFull,
   todayISO,
@@ -44,11 +47,14 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const editSheet = useRef<EditSessionSheetRef>(null);
+  const confirmSheet = useRef<BottomSheetModal>(null);
 
   const [selectedDate, setSelectedDate] = useState<string>(todayISO());
   const [sessions, setSessions] = useState<SessionWithCourse[]>([]);
   const [semester, setSemester] = useState<Semester | null>(null);
   const [overall, setOverall] = useState<{ percentage: number; total_held: number } | null>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [pendingMark, setPendingMark] = useState<{ session: SessionWithCourse; status: AttendanceStatus } | null>(null);
 
   const reload = useCallback(async () => {
     const s = await getActiveSemester();
@@ -66,8 +72,10 @@ export default function TodayScreen() {
     }, [reload]),
   );
 
+  // Date picker centered around selectedDate, so scrolling to Sep 15 and
+  // tapping around still works.
   const dates = useMemo(() => {
-    const anchor = new Date();
+    const anchor = fromISODate(selectedDate);
     const days: { iso: string; label: string; day: string }[] = [];
     for (let i = -3; i <= 3; i++) {
       const d = addDays(anchor, i);
@@ -78,21 +86,40 @@ export default function TodayScreen() {
       });
     }
     return days;
-  }, []);
+  }, [selectedDate]);
 
   const isToday = selectedDate === todayISO();
+  const isFuture = selectedDate > todayISO();
 
-  async function markStatus(session: SessionWithCourse, s: AttendanceStatus) {
+  function requestMark(session: SessionWithCourse, s: AttendanceStatus) {
+    if (isFuture) {
+      toast.show("You can't mark attendance for a future date.", "error");
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+      return;
+    }
+    setPendingMark({ session, status: s });
+    confirmSheet.current?.present();
+  }
+
+  async function confirmMark() {
+    if (!pendingMark) return;
+    const { session, status } = pendingMark;
     // toggle off if already set to same
-    const next: AttendanceStatus = session.status === s ? "unmarked" : s;
+    const next: AttendanceStatus = session.status === status ? "unmarked" : status;
     await setSessionStatus(session.id, next);
     Haptics.impactAsync(
-      s === "present"
+      status === "present"
         ? Haptics.ImpactFeedbackStyle.Light
-        : s === "absent"
+        : status === "absent"
           ? Haptics.ImpactFeedbackStyle.Medium
           : Haptics.ImpactFeedbackStyle.Soft,
     ).catch(() => {});
+    confirmSheet.current?.dismiss();
+    setPendingMark(null);
+    toast.show(
+      next === "unmarked" ? "Marked cleared" : `Marked ${next}`,
+      next === "present" ? "success" : next === "absent" ? "error" : "info",
+    );
     reload();
   }
 
@@ -100,63 +127,110 @@ export default function TodayScreen() {
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.surface }}>
         <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.md }}>
-          <Text style={{ color: colors.muted, fontSize: 14 }}>{greeting()}</Text>
-          <Text
-            style={{
-              color: colors.onSurface,
-              fontSize: 30,
-              fontWeight: weight.bold,
-              letterSpacing: -0.5,
-              marginTop: 4,
-            }}
-          >
-            {prettyDateFull(selectedDate)}
-          </Text>
-          {semester ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}>
-              <View
+          <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.muted, fontSize: 14 }}>{greeting()}</Text>
+              <Text
                 style={{
-                  paddingHorizontal: 10,
-                  height: 26,
-                  borderRadius: radius.pill,
-                  backgroundColor: colors.surfaceTertiary,
-                  justifyContent: "center",
+                  color: colors.onSurface,
+                  fontSize: 30,
+                  fontWeight: weight.bold,
+                  letterSpacing: -0.5,
+                  marginTop: 4,
                 }}
               >
-                <Text style={{ color: colors.onSurfaceTertiary, fontSize: 12, fontWeight: weight.medium }}>
-                  {semester.name} · Sem {semester.number}
-                </Text>
-              </View>
-              {overall && overall.total_held > 0 ? (
-                <View
-                  style={{
-                    paddingHorizontal: 10,
-                    height: 26,
-                    borderRadius: radius.pill,
-                    backgroundColor:
-                      overall.percentage >= 75 ? colors.success + "22" : colors.warning + "22",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text
+                {prettyDateFull(selectedDate)}
+              </Text>
+              {semester ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                  <View
                     style={{
-                      color: overall.percentage >= 75 ? colors.success : colors.warning,
-                      fontSize: 12,
-                      fontWeight: weight.semibold,
+                      paddingHorizontal: 10,
+                      height: 26,
+                      borderRadius: radius.pill,
+                      backgroundColor: colors.surfaceTertiary,
+                      justifyContent: "center",
                     }}
                   >
-                    Overall {overall.percentage.toFixed(1)}%
-                  </Text>
+                    <Text style={{ color: colors.onSurfaceTertiary, fontSize: 12, fontWeight: weight.medium }}>
+                      Semester {semester.number}
+                    </Text>
+                  </View>
+                  {overall && overall.total_held > 0 ? (
+                    <View
+                      style={{
+                        paddingHorizontal: 10,
+                        height: 26,
+                        borderRadius: radius.pill,
+                        backgroundColor:
+                          overall.percentage >= 75 ? colors.success + "22" : colors.warning + "22",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: overall.percentage >= 75 ? colors.success : colors.warning,
+                          fontSize: 12,
+                          fontWeight: weight.semibold,
+                        }}
+                      >
+                        Overall {overall.percentage.toFixed(1)}%
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
             </View>
+            <Pressable
+              testID="today-jump-to-date"
+              onPress={() => setDatePickerOpen(true)}
+              style={({ pressed }) => ({
+                width: 44,
+                height: 44,
+                borderRadius: radius.pill,
+                backgroundColor: colors.surfaceSecondary,
+                borderWidth: 1,
+                borderColor: colors.border,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.85 : 1,
+                marginTop: 4,
+              })}
+            >
+              <Ionicons name="calendar-outline" size={20} color={colors.onSurface} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.xl, marginTop: spacing.lg, gap: 8 }}>
+          {!isToday ? (
+            <Pressable
+              testID="today-jump-today"
+              onPress={() => setSelectedDate(todayISO())}
+              style={({ pressed }) => ({
+                paddingHorizontal: 12,
+                height: 36,
+                borderRadius: radius.pill,
+                backgroundColor: colors.brandPrimary,
+                alignItems: "center",
+                justifyContent: "center",
+                flexDirection: "row",
+                gap: 6,
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Ionicons name="return-up-back" size={14} color={colors.onBrandPrimary} />
+              <Text style={{ color: colors.onBrandPrimary, fontSize: 12, fontWeight: weight.semibold }}>
+                Back to today
+              </Text>
+            </Pressable>
           ) : null}
         </View>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: spacing.xl, gap: 10, paddingVertical: spacing.lg }}
+          contentContainerStyle={{ paddingHorizontal: spacing.xl, gap: 10, paddingVertical: spacing.md }}
         >
           {dates.map((d) => {
             const active = d.iso === selectedDate;
@@ -219,6 +293,26 @@ export default function TodayScreen() {
           gap: spacing.md,
         }}
       >
+        {isFuture && sessions.length > 0 ? (
+          <View
+            style={{
+              padding: 12,
+              borderRadius: radius.md,
+              backgroundColor: colors.warning + "18",
+              borderWidth: 1,
+              borderColor: colors.warning + "44",
+              flexDirection: "row",
+              gap: 8,
+              alignItems: "center",
+            }}
+          >
+            <Ionicons name="alert-circle" size={16} color={colors.warning} />
+            <Text style={{ color: colors.warning, fontSize: 12, fontWeight: weight.medium, flex: 1 }}>
+              This day hasn't happened yet — attendance marking is disabled.
+            </Text>
+          </View>
+        ) : null}
+
         {sessions.length === 0 ? (
           <EmptyState
             onAdd={() => router.push("/course/edit")}
@@ -230,7 +324,8 @@ export default function TodayScreen() {
             <TimetableCard
               key={s.id}
               session={s}
-              onMark={(status) => markStatus(s, status)}
+              disabled={isFuture}
+              onMark={(status) => requestMark(s, status)}
               onEdit={() => editSheet.current?.open(s)}
             />
           ))
@@ -261,6 +356,127 @@ export default function TodayScreen() {
       </Pressable>
 
       <EditSessionSheet ref={editSheet} onSaved={reload} />
+
+      <CalendarPickerModal
+        visible={datePickerOpen}
+        value={selectedDate}
+        minISO={semester?.start_date}
+        maxISO={semester?.end_date}
+        onClose={() => setDatePickerOpen(false)}
+        onChange={(iso) => setSelectedDate(iso)}
+        title="Jump to a date"
+      />
+
+      {/* Attendance confirmation bottom sheet */}
+      <BottomSheetModal
+        ref={confirmSheet}
+        snapPoints={["45%"]}
+        handleIndicatorStyle={{ backgroundColor: colors.borderStrong }}
+        backgroundStyle={{ backgroundColor: colors.surface }}
+        backdropComponent={(props) => (
+          <BottomSheetBackdrop
+            {...props}
+            appearsOnIndex={0}
+            disappearsOnIndex={-1}
+            opacity={0.4}
+          />
+        )}
+        onDismiss={() => setPendingMark(null)}
+      >
+        <BottomSheetView style={{ padding: spacing.xl, gap: spacing.lg }}>
+          {pendingMark && (() => {
+            const { session, status } = pendingMark;
+            const isToggleOff = session.status === status;
+            const finalStatus: AttendanceStatus = isToggleOff ? "unmarked" : status;
+            const statusLabel = isToggleOff ? "Clear attendance" : status.charAt(0).toUpperCase() + status.slice(1);
+            const statusColor =
+              status === "present"
+                ? colors.attendancePresent
+                : status === "absent"
+                  ? colors.attendanceAbsent
+                  : colors.attendanceCancelled;
+            return (
+              <>
+                <View
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: radius.pill,
+                    backgroundColor: statusColor + "22",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    alignSelf: "center",
+                  }}
+                >
+                  <Ionicons
+                    name={
+                      status === "present"
+                        ? "checkmark-circle"
+                        : status === "absent"
+                          ? "close-circle"
+                          : "remove-circle"
+                    }
+                    size={30}
+                    color={statusColor}
+                  />
+                </View>
+                <View style={{ gap: 6 }}>
+                  <Text
+                    style={{
+                      color: colors.onSurface,
+                      fontSize: 20,
+                      fontWeight: weight.semibold,
+                      textAlign: "center",
+                    }}
+                  >
+                    {isToggleOff ? "Clear this mark?" : `Mark as ${status}?`}
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 14, textAlign: "center", lineHeight: 20 }}>
+                    {session.course_name} · {formatTime12h(session.start_time)} — {formatTime12h(session.end_time)}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: "row", gap: 10, marginTop: spacing.sm }}>
+                  <Pressable
+                    testID="mark-cancel"
+                    onPress={() => confirmSheet.current?.dismiss()}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      height: 48,
+                      borderRadius: radius.pill,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      opacity: pressed ? 0.85 : 1,
+                    })}
+                  >
+                    <Text style={{ color: colors.onSurface, fontSize: 15, fontWeight: weight.semibold }}>
+                      Cancel
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    testID="mark-confirm"
+                    onPress={confirmMark}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      height: 48,
+                      borderRadius: radius.pill,
+                      backgroundColor: statusColor,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      opacity: pressed ? 0.85 : 1,
+                    })}
+                  >
+                    <Text style={{ color: "#FFF", fontSize: 15, fontWeight: weight.semibold }}>
+                      {statusLabel}
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            );
+          })()}
+        </BottomSheetView>
+      </BottomSheetModal>
     </View>
   );
 }
@@ -339,10 +555,12 @@ function TimetableCard({
   session,
   onMark,
   onEdit,
+  disabled,
 }: {
   session: SessionWithCourse;
   onMark: (s: AttendanceStatus) => void;
   onEdit: () => void;
+  disabled: boolean;
 }) {
   const { colors } = useTheme();
   const isCancelled = session.status === "cancelled";
@@ -425,12 +643,13 @@ function TimetableCard({
             </View>
           ) : null}
 
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 12, opacity: disabled ? 0.5 : 1 }}>
             <AttendanceBtn
               label="Present"
               active={session.status === "present"}
               color={colors.attendancePresent}
               onPress={() => onMark("present")}
+              disabled={disabled}
               testID={`mark-present-${session.id}`}
             />
             <AttendanceBtn
@@ -438,6 +657,7 @@ function TimetableCard({
               active={session.status === "absent"}
               color={colors.attendanceAbsent}
               onPress={() => onMark("absent")}
+              disabled={disabled}
               testID={`mark-absent-${session.id}`}
             />
             <AttendanceBtn
@@ -445,6 +665,7 @@ function TimetableCard({
               active={session.status === "cancelled"}
               color={colors.attendanceCancelled}
               onPress={() => onMark("cancelled")}
+              disabled={disabled}
               testID={`mark-cancelled-${session.id}`}
             />
           </View>
@@ -482,18 +703,21 @@ function AttendanceBtn({
   color,
   onPress,
   testID,
+  disabled,
 }: {
   label: string;
   active: boolean;
   color: string;
   onPress: () => void;
   testID?: string;
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
       onPress={onPress}
       testID={testID}
+      disabled={disabled}
       style={({ pressed }) => ({
         flex: 1,
         height: 40,

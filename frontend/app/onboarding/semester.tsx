@@ -16,14 +16,13 @@ export default function OnboardingSemester() {
   const router = useRouter();
   const { colors } = useTheme();
   const toast = useToast();
-  const [name, setName] = useState("");
   const [number, setNumber] = useState("");
   const today = useMemo(() => new Date(), []);
   const [start, setStart] = useState<string>(toISODate(today));
   const [end, setEnd] = useState<string>(toISODate(addDays(today, 120)));
   const [saving, setSaving] = useState(false);
 
-  const canSubmit = name.trim().length > 0 && number.trim().length > 0 && start && end && start <= end;
+  const canSubmit = number.trim().length > 0 && start && end && start <= end;
 
   async function onNext() {
     if (!canSubmit) {
@@ -32,9 +31,10 @@ export default function OnboardingSemester() {
     }
     setSaving(true);
     try {
+      const num = parseInt(number, 10) || 1;
       await createSemester({
-        name: name.trim(),
-        number: parseInt(number, 10) || 1,
+        name: `Semester ${num}`,
+        number: num,
         start_date: start,
         end_date: end,
       });
@@ -74,13 +74,6 @@ export default function OnboardingSemester() {
           </Text>
 
           <View style={{ gap: spacing.lg, marginTop: spacing.xl }}>
-            <Input
-              testID="semester-name-input"
-              label="Semester Name"
-              placeholder="e.g. Autumn 2025"
-              value={name}
-              onChangeText={setName}
-            />
             <Input
               testID="semester-number-input"
               label="Semester Number"

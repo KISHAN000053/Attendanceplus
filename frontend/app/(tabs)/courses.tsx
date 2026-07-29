@@ -148,6 +148,11 @@ function CourseCard({ row, onPress }: { row: Row; onPress: () => void }) {
   const target = row.target_attendance ?? 75;
   const isGood = row.stats.total_held === 0 || pct >= target;
   const ringColor = isGood ? colors.success : colors.warning;
+
+  // Predict how many more can I skip / must attend.
+  //   safeSkips: additional absents while staying >= target
+  //   mustAttend: consecutive presents needed to reach target
+  const advice = predictAdvice(row.stats.present, row.stats.absent, target);
   return (
     <Pressable onPress={onPress} testID={`course-card-${row.id}`}>
       <Card style={{ gap: spacing.md, padding: spacing.lg }}>
@@ -179,9 +184,73 @@ function CourseCard({ row, onPress }: { row: Row; onPress: () => void }) {
             icon="analytics-outline"
           />
         </View>
+
+        {row.stats.total_held > 0 ? (
+          <View
+            style={{
+              padding: 10,
+              borderRadius: radius.md,
+              backgroundColor: (advice.kind === "safe" ? colors.success : colors.warning) + "15",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Ionicons
+              name={advice.kind === "safe" ? "shield-checkmark" : "warning-outline"}
+              size={14}
+              color={advice.kind === "safe" ? colors.success : colors.warning}
+            />
+            <Text
+              style={{
+                color: advice.kind === "safe" ? colors.success : colors.warning,
+                fontSize: 12,
+                fontWeight: weight.medium,
+                flex: 1,
+              }}
+            >
+              {advice.message}
+            </Text>
+          </View>
+        ) : null}
       </Card>
     </Pressable>
   );
+}
+
+function predictAdvice(present: number, absent: number, target: number): {
+  kind: "safe" | "risk";
+  message: string;
+} {
+  const held = present + absent;
+  const pct = held === 0 ? 0 : (present / held) * 100;
+  if (pct >= target) {
+    // How many more absents until we drop below target?
+    // (present) / (present + absent + k) >= target/100
+    // present*100 >= target*(present+absent+k)
+    // k <= present*100/target - present - absent
+    const k = Math.floor((present * 100) / target - present - absent);
+    if (k <= 0) {
+      return { kind: "safe", message: "You're right at the target — attend the next class." };
+    }
+    return {
+      kind: "safe",
+      message: `You can skip ${k} more class${k === 1 ? "" : "es"} and stay above ${target}%.`,
+    };
+  }
+  // How many consecutive presents needed?
+  // (present + k) / (present + absent + k) >= target/100
+  // (present + k)*100 >= target*(present + absent + k)
+  // k*(100 - target) >= target*(present + absent) - 100*present
+  const denom = 100 - target;
+  if (denom <= 0) {
+    return { kind: "risk", message: "Target is 100% — you cannot recover." };
+  }
+  const k = Math.ceil((target * (present + absent) - 100 * present) / denom);
+  return {
+    kind: "risk",
+    message: `Attend the next ${k} class${k === 1 ? "" : "es"} in a row to hit ${target}%.`,
+  };
 }
 
 function Chip({
