@@ -1,30 +1,38 @@
-import { Text, View, StyleSheet, Image } from "react-native";
+// App bootstrap: routes to onboarding on first launch, else to the tabs.
 
-const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+import { Redirect } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+
+import { useTheme } from "@/src/theme/ThemeContext";
+import { storage } from "@/src/utils/storage";
+
+const ONBOARDING_KEY = "attendance_plus_onboarding_done";
 
 export default function Index() {
-  console.log(EXPO_PUBLIC_BACKEND_URL, "EXPO_PUBLIC_BACKEND_URL");
+  const { colors } = useTheme();
+  const [ready, setReady] = useState(false);
+  const [done, setDone] = useState(false);
 
-  return (
-    <View style={styles.container}>
-      <Image
-        source={require("../assets/images/app-image.png")}
-        style={styles.image}
-      />
-    </View>
-  );
+  useEffect(() => {
+    (async () => {
+      const val = await storage.getItem<boolean>(ONBOARDING_KEY, false);
+      setDone(val === true);
+      setReady(true);
+    })();
+  }, []);
+
+  if (!ready) {
+    return (
+      <View
+        style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface }}
+      >
+        <ActivityIndicator color={colors.brandPrimary} />
+      </View>
+    );
+  }
+
+  return <Redirect href={done ? "/(tabs)/today" : "/onboarding/welcome"} />;
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0c0c0c",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
-  },
-});
+export const ONBOARDING_STORAGE_KEY = ONBOARDING_KEY;

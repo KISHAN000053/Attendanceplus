@@ -1,14 +1,19 @@
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
-import { LogBox } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import React, { useEffect, useState } from "react";
+import { LogBox, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ToastProvider } from "@/src/components/Toast";
+import { initDB } from "@/src/db";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
+import { ThemeProvider, useTheme } from "@/src/theme/ThemeContext";
 
-
-// Disable logbox errors etc so that users can see the app
-// and agent works as expected.
-LogBox.ignoreAllLogs(true)
+// Suppress noisy dev logs so the preview stays clean.
+LogBox.ignoreAllLogs(true);
 
 // Keep the native splash visible from cold start until icon fonts register.
 // Required because @expo/vector-icons' componentDidMount fallback fires
@@ -16,18 +21,69 @@ LogBox.ignoreAllLogs(true)
 // the family is registered — which throws on Android Expo Go.
 SplashScreen.preventAutoHideAsync();
 
+function ThemedStatusBar() {
+  const { mode } = useTheme();
+  return <StatusBar style={mode === "dark" ? "light" : "dark"} />;
+}
+
+function ThemedContainer({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: colors.surface }}>{children}</View>;
+}
+
 export default function RootLayout() {
-  const [loaded, error] = useIconFonts();
+  const [fontsLoaded, fontsError] = useIconFonts();
+  const [dbReady, setDbReady] = useState(false);
 
   useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync();
+    let cancelled = false;
+    (async () => {
+      try {
+        // Race against a soft timeout so a hanging web SQLite worker doesn't
+        // wedge the whole app on preview. On native, opening the DB is fast.
+        await Promise.race([
+          initDB(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("DB init timeout")), 6000)),
+        ]);
+      } catch (e) {
+        console.warn("DB init failed / timed out", e);
+      } finally {
+        if (!cancelled) setDbReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if ((fontsLoaded || fontsError) && dbReady) {
+      SplashScreen.hideAsync().catch(() => {});
     }
-  }, [loaded, error]);
+  }, [fontsLoaded, fontsError, dbReady]);
 
-  // If the CDN is unreachable we fall through on error rather than wedging
-  // the app — icons will tofu, but the app still boots.
-  if (!loaded && !error) return null;
+  if ((!fontsLoaded && !fontsError) || !dbReady) return null;
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <BottomSheetModalProvider>
+            <ToastProvider>
+              <ThemedStatusBar />
+              <ThemedContainer>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    animation: "slide_from_right",
+                    contentStyle: { backgroundColor: "transparent" },
+                  }}
+                />
+              </ThemedContainer>
+            </ToastProvider>
+          </BottomSheetModalProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
 }

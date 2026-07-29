@@ -1,0 +1,50 @@
+{
+  "summary": "Full onboarding + tabs flow tested end-to-end in a single browser session (in-memory web shim). All critical onboarding testIDs and the Today screen worked correctly. Bottom tab navigation is functional. Calendar screen renders WEEKDAY headings + all 5 legend chips + add-holiday-cta and routes to /holiday/edit correctly. Session card correctly exposes mark-present/absent/cancelled/session-edit testIDs and tapping mark-present visually toggles the card to green (present state, screenshot captured). Detected bug: Calendar tab shows 'No semester' title even after semester creation — semester context appears not to hydrate on the calendar screen despite being active on Today.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "app/(tabs)/calendar.tsx",
+        "issue": "Calendar screen title shows 'No semester' after successfully creating a semester in onboarding. Today screen correctly reflects semester ('Autumn 2025 · Sem 3'), so the state is present but the calendar screen either does not call getActiveSemester or is not re-running after focus. Reference screenshot: /tmp/calendar.png",
+        "testID": "tab-calendar",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {
+        "screen": "onboarding/semester.tsx",
+        "issues": [
+          "Default start_date is today; when a course schedule is set to a weekday that falls before today in the 7-day picker range (e.g. Monday when today is Wednesday), sessions naturally don't appear on that Monday pill because it's before semester start. Not a bug, but the review case (Monday 09:00-10:00) requires the user to move the start date earlier. Consider defaulting start_date to the previous Monday of the current week to make the review scenario 'just work'."
+        ]
+      }
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/tmp/marked_present.png",
+    "/tmp/calendar.png",
+    "/tmp/holiday_edit.png"
+  ],
+  "action_items": [
+    "Fix Calendar tab (app/(tabs)/calendar.tsx) so it loads the active semester on focus — currently header renders 'No semester' after onboarding while Today tab correctly shows the semester chip.",
+    "(Optional UX) Default onboarding semester start_date to the start of the current week (Sunday/Monday) so that a course scheduled on Monday appears in the initial 7-day Today picker when today isn't a Monday."
+  ],
+  "critical_code_review_comments": [
+    "Onboarding uses `router.push` between welcome→semester→holidays→courses; the back-stack is retained. If a user backs from finish to courses and re-clicks finish, `regenerateAllSessions` runs twice — harmless with a delete-then-insert flow, but worth verifying idempotency.",
+    "Web shim (src/db/index.web.ts) is documented as being non-persistent across reloads — ensure onboarding flag `attendance_plus_onboarding_done` is cleared together with the in-memory tables (e.g. inside settings-reset on web) to avoid a broken empty state after refresh."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (offline app, no backend)",
+    "frontend": "≈95% - all listed testIDs verified; only Calendar semester header bug found"
+  },
+  "seed_data_creation": "Created via UI in single session: Semester 'Autumn 2025' (number 3, start=today, end=today+120), 1 Course 'Data Structures' scheduled today's weekday 09:00-10:00.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "IMPORTANT: This app uses an in-memory JS shim for SQLite on web (see /app/frontend/src/db/index.web.ts). All tables are wiped on page reload but the `attendance_plus_onboarding_done` flag in localStorage survives, producing a broken empty state. Always call `localStorage.clear()` before the first navigation and complete the entire onboarding → today → tab-navigation flow inside ONE Playwright session without calling page.reload(). The default onboarding semester start_date is today; if you need the Monday session to appear in the 7-day picker while today != Monday, either change the semester start_date to an earlier Monday during onboarding OR set the course weekday to today's weekday. The DateField component is a custom native modal (does not accept keyboard text input on web) — the easiest way to change the weekday during course edit is to click the chip with the day text (e.g. 'Mon','Tue',...). Bottom tab bar is HIDDEN on stack routes like /holiday/edit and /course/edit and /course/[id]; use router back / tab-* only when on /(tabs)/*.",
+  "rca_of_issue": "Calendar 'No semester' bug: Today screen calls getActiveSemester() inside useFocusEffect and displays semester.name; the Calendar screen either does not call getActiveSemester in a focus effect, or is rendering an initial null state before the promise resolves and never re-renders. Reproduction: complete onboarding (semester + course + finish) → click tab-calendar → title reads 'No semester' while Today tab still shows 'Autumn 2025 · Sem 3'. Suggested mitigation: mirror the useFocusEffect pattern from today.tsx in (tabs)/calendar.tsx to fetch getActiveSemester and setState on focus."
+}

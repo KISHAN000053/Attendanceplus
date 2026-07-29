@@ -10,7 +10,11 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.attendanceplus.sn7ixc"
+      "bundleIdentifier": "com.emergent.attendanceplus.sn7ixc",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Attach photos to your courses",
+        "NSDocumentsFolderUsageDescription": "Save your attendance backups"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +22,8 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.attendanceplus.sn7ixc"
+      "package": "com.emergent.attendanceplus.sn7ixc",
+      "permissions": ["READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"]
     },
     "web": {
       "bundler": "metro",
@@ -35,7 +40,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#000000"
         }
-      ]
+      ],
+      "expo-sqlite",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true
