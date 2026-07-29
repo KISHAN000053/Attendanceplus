@@ -114,7 +114,7 @@ export default function CourseEdit() {
           }
         }
         const arr = [...grouped.values()];
-        arr.forEach((e) => e.weekdays.sort());
+        arr.forEach((e) => e.weekdays.sort((a, b) => a - b));
         setEntries(arr);
         setResources(await listResources(courseId));
       } else {
@@ -173,7 +173,7 @@ export default function CourseEdit() {
       cur.map((e) => {
         if (e.key !== key) return e;
         const has = e.weekdays.includes(weekday);
-        const weekdays = has ? e.weekdays.filter((w) => w !== weekday) : [...e.weekdays, weekday].sort();
+        const weekdays = has ? e.weekdays.filter((w) => w !== weekday) : [...e.weekdays, weekday].sort((a, b) => a - b);
         return { ...e, weekdays };
       }),
     );
