@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
 import React from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/src/theme/ThemeContext";
@@ -65,13 +65,7 @@ export default function TabsLayout() {
           name={t.name}
           options={{
             title: t.label,
-            tabBarButton: (props) => (
-              // Wrap default button so we can attach testID.
-              <Pressable
-                {...(props as unknown as React.ComponentProps<typeof Pressable>)}
-                testID={`tab-${t.name}`}
-              />
-            ),
+            tabBarButtonTestID: `tab-${t.name}`,
             tabBarIcon: ({ focused, color }) => (
               <Ionicons
                 name={focused ? (t.icon as keyof typeof Ionicons.glyphMap) : (t.iconOutline as keyof typeof Ionicons.glyphMap)}
