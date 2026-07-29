@@ -1,0 +1,232 @@
+{
+  "app_name": "Attendance+",
+  "personality": "2 Material You / Expressive with 1 iOS-Native Clean structure",
+  "personality_one_liner": "A premium, neutral-driven productivity space where rich semantic colors (Apple Health style) and soft-shadowed Material 3 cards tell the story of the student's academic life.",
+  "color": {
+    "light": {
+      "surface": "#FAFAFA",
+      "onSurface": "#171717",
+      "surfaceSecondary": "#FFFFFF",
+      "onSurfaceSecondary": "#171717",
+      "surfaceTertiary": "#F4F4F5",
+      "onSurfaceTertiary": "#3F3F46",
+      "surfaceInverse": "#171717",
+      "onSurfaceInverse": "#FFFFFF",
+      "brand": "#171717",
+      "brandPrimary": "#171717",
+      "onBrandPrimary": "#FFFFFF",
+      "brandSecondary": "#3F3F46",
+      "onBrandSecondary": "#FFFFFF",
+      "brandTertiary": "#E4E4E7",
+      "onBrandTertiary": "#171717",
+      "success": "#10B981",
+      "onSuccess": "#FFFFFF",
+      "warning": "#F59E0B",
+      "onWarning": "#FFFFFF",
+      "error": "#EF4444",
+      "onError": "#FFFFFF",
+      "info": "#3B82F6",
+      "onInfo": "#FFFFFF",
+      "border": "#E4E4E7",
+      "borderStrong": "#A1A1AA",
+      "divider": "#F4F4F5",
+      "calendarToday": "#10B981",
+      "calendarLongHoliday": "#3B82F6",
+      "calendarShortHoliday": "#F59E0B",
+      "calendarExam": "#EF4444",
+      "calendarEvents": "#8B5CF6",
+      "attendancePresent": "#10B981",
+      "attendanceAbsent": "#EF4444",
+      "attendanceCancelled": "#9CA3AF"
+    },
+    "dark": {
+      "surface": "#09090B",
+      "onSurface": "#FAFAFA",
+      "surfaceSecondary": "#18181B",
+      "onSurfaceSecondary": "#FAFAFA",
+      "surfaceTertiary": "#27272A",
+      "onSurfaceTertiary": "#E4E4E7",
+      "surfaceInverse": "#FAFAFA",
+      "onSurfaceInverse": "#09090B",
+      "brand": "#FAFAFA",
+      "brandPrimary": "#FAFAFA",
+      "onBrandPrimary": "#09090B",
+      "brandSecondary": "#D4D4D8",
+      "onBrandSecondary": "#09090B",
+      "brandTertiary": "#3F3F46",
+      "onBrandTertiary": "#FAFAFA",
+      "success": "#34D399",
+      "onSuccess": "#064E3B",
+      "warning": "#FBBF24",
+      "onWarning": "#78350F",
+      "error": "#F87171",
+      "onError": "#7F1D1D",
+      "info": "#60A5FA",
+      "onInfo": "#1E3A8A",
+      "border": "#27272A",
+      "borderStrong": "#52525B",
+      "divider": "#18181B",
+      "calendarToday": "#34D399",
+      "calendarLongHoliday": "#60A5FA",
+      "calendarShortHoliday": "#FBBF24",
+      "calendarExam": "#F87171",
+      "calendarEvents": "#A78BFA",
+      "attendancePresent": "#34D399",
+      "attendanceAbsent": "#F87171",
+      "attendanceCancelled": "#9CA3AF"
+    }
+  },
+  "typography": {
+    "displayFontFamily": "Outfit",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous spacing. Use safe areas at screen roots. Cards should have md margin and NOT touch screen edges.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "2",
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Sticky headers over scrolling content",
+      "Bottom tab bar",
+      "FAB overlays",
+      "Modal/bottom sheet handles"
+    ],
+    "dont's": [
+      "Dense calendar cells",
+      "Form inputs",
+      "Body text regions"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Onboarding",
+      "purpose": "Guides users through Welcome, Create Semester, Import Calendar, Add Courses.",
+      "states": {
+        "loading": "Spinner during calendar import",
+        "empty": "N/A",
+        "error": "Error importing calendar, retry button"
+      },
+      "layout": "Full-bleed scenes with bottom-anchored content. Step indicator (pills) at the top below safe area. Primary CTA is sticky at the bottom. Use the 'onboarding_welcome' image as a rich background with a gradient scrim."
+    },
+    {
+      "name": "Today",
+      "purpose": "Primary dashboard showing the horizontal date picker and today's timetable cards.",
+      "states": {
+        "loading": "Skeleton of timetable cards",
+        "empty": "Illustration 'empty_classes' + 'No classes scheduled today' + 'Add Course' CTA",
+        "error": "Failed to load timetable, retry"
+      },
+      "layout": "Header: Large typography Greeting + Date. Below header: Horizontal 7-day scrollable date picker (highlight today with 'calendarToday'). Main area: Vertical scroll of Timetable Cards. Each card uses 'surfaceSecondary', radius 'lg', shadow tier 2. Timetable card features Attendance buttons (Present/Absent/Cancelled) colored with semantic tokens. FAB ('brandPrimary') sticky at bottom right for 'Add Course'."
+    },
+    {
+      "name": "Academic Calendar",
+      "purpose": "Monthly view highlighting holidays, exams, and events.",
+      "states": {
+        "loading": "Skeleton calendar grid",
+        "empty": "N/A (calendar always renders)",
+        "error": "Failed to load events, retry"
+      },
+      "layout": "Top: Semester name/duration. Calendar Grid: Material 3 style, no dense borders. Use small colored dots/pills under dates for events (use the 5 calendar semantic colors). Legend at the bottom. Tapping a date opens a bottom sheet (`@gorhom/bottom-sheet`) showing the day's classes/holidays/notes. Top right header button: 'Add Holiday'."
+    },
+    {
+      "name": "Courses",
+      "purpose": "Master list of courses and their overall attendance stats.",
+      "states": {
+        "loading": "Skeleton cards",
+        "empty": "No courses added + Primary CTA",
+        "error": "Failed to load courses, retry"
+      },
+      "layout": "List of premium cards. Each card displays Course Name, Code, Faculty, and a Progress Ring or Bar for Attendance %. Below that, pill-shaped chips for Weekly Schedule. FAB to Add Course. Course detail page is pushed on tap, showing 'Course Resources' section with distinct file-type icons."
+    },
+    {
+      "name": "AI",
+      "purpose": "Placeholder for upcoming AI Assistant.",
+      "states": {
+        "loading": "N/A",
+        "empty": "Illustration 'ai_coming_soon' centered + 'Offline AI Assistant' title + 'Coming Soon' subtitle",
+        "error": "N/A"
+      },
+      "layout": "Centered flex layout. Large illustration (size 3xl or flex-proportional), prominent typography, muted subtitle. Clean and minimal."
+    },
+    {
+      "name": "Profile",
+      "purpose": "Student details, attendance summary, and settings.",
+      "states": {
+        "loading": "Skeleton avatar and lists",
+        "empty": "N/A",
+        "error": "Failed to load profile, retry"
+      },
+      "layout": "Top: Centered Avatar (photo placeholder or initials) + Name/Roll/Institute. Middle: Grid of 2-4 cards for 'Attendance Summary' stats. Bottom: List rows for Semester History, Backup/Restore, Dark Mode toggle, About. Settings rows use 'surfaceTertiary' tinted icon containers."
+    }
+  ],
+  "images": {
+    "onboarding_welcome": {
+      "url": "https://images.unsplash.com/photo-1674162406360-df5ec5eb97e4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwxfHxzdHVkZW50JTIwZGVzayUyMG1pbmltYWxpc3QlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzgyNTg0Njg0fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Minimalist student desk aesthetic"
+    },
+    "empty_classes": {
+      "url": "https://images.unsplash.com/photo-1632429966927-12c46c16f130?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwyfHxlbXB0eSUyMGNoYWlyJTIwc3VubGlnaHQlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzg1MzA3MjA2fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Empty aesthetic chair in sunlight"
+    },
+    "ai_coming_soon": {
+      "url": "https://images.pexels.com/photos/8386437/pexels-photo-8386437.jpeg",
+      "alt": "Abstract robotic hand touching digital network"
+    }
+  },
+  "haptics": {
+    "tab_press": "light",
+    "mark_attendance_present": "success",
+    "mark_attendance_absent": "warning",
+    "date_picker_scroll": "selection",
+    "calendar_date_tap": "light",
+    "add_course_fab": "medium",
+    "toggle_switch": "light"
+  },
+  "instructions_to_main_agent": [
+    "Design follows a 'Tactile Material 3 + Apple Health' fusion. The app should feel incredibly polished, using neutral backgrounds ('surface', 'surfaceSecondary') to let the semantic attendance/calendar colors pop.",
+    "Implement rounded corners globally: Use 'lg' (20px) radius for major cards and 'md' (12px) for chips/inner elements. This matches the user's 18-24dp requirement.",
+    "Typography: Use Outfit for Display/Headers and Plus Jakarta Sans for Body text. Keep font weights at 400/500 maximum. Create hierarchy through size (xl/2xl), not heavy weights.",
+    "Shadows: Cards on the Today and Course screens MUST use the specified tier 2 shadow to create the 'soft shadows' look requested by the user.",
+    "Navigation: Implement a Material 3 style bottom navigation bar with 5 tabs. If content scrolls beneath it, apply a glassmorphism blur effect.",
+    "Colors: The user explicitly requested specific colors for states (Green=Present/Today, Red=Absent/Exam, Grey=Cancelled, Blue=Long Holiday, Yellow=Short Holiday, Purple=Events). These have been added as custom tokens in the color palette. DO NOT change them. Banned colors (Blue/Purple) are explicitly permitted here per the user's prompt.",
+    "Horizontal Date Picker: On the Today screen, build a scrollable 7-day horizontal picker. Keep it docked right below the greeting header.",
+    "Timetable Cards: Ensure the Attendance marking actions (Present/Absent/Cancelled) are prominent buttons on the card itself, reflecting their respective semantic colors when active.",
+    "Calendar Grid: Avoid heavy borders. Use clean spacing and colored dot indicators under the dates. Tapping a date should invoke `@gorhom/bottom-sheet`.",
+    "Images: Always use a gradient scrim (top-to-bottom, ending at >=70% surfaceInverse) when placing text over the onboarding image. Use the provided Unsplash/Pexels URLs for empty states and onboarding."
+  ]
+}
