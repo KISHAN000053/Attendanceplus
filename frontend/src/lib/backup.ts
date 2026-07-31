@@ -11,6 +11,7 @@ import { regenerateAllSessions } from "../db/repo";
 const CURRENT_BACKUP_VERSION = 2;
 
 const TABLES = [
+  "schema_meta",
   "semester",
   "course",
   "weekly_schedule",

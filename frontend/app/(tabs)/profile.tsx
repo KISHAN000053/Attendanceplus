@@ -358,11 +358,20 @@ export default function ProfileTab() {
               }
             />
           </Card>
-          <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>
-            Offline-only · Made by Kishan
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Text
+        style={{
+          position: "absolute",
+          bottom: 62 + insets.bottom + 8,
+          right: spacing.xl,
+          color: colors.muted,
+          fontSize: 11,
+          opacity: 0.7,
+        }}
+      >
+        Made by Kishan
+      </Text>
     </View>
   );
 }

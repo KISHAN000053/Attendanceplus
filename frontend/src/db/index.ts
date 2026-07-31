@@ -1,5 +1,6 @@
 import * as SQLite from "expo-sqlite";
 
+import { runMigrations } from "./migrations";
 import { SCHEMA_SQL } from "./schema";
 
 // Types --------------------------------------------------------------------
@@ -108,11 +109,7 @@ export async function initDB(): Promise<SQLite.SQLiteDatabase> {
     );
     const version = Number(versionRow?.value ?? 0);
     if (version < CURRENT_SCHEMA_VERSION) {
-      await db.execAsync(`
-        INSERT INTO schema_meta (key, value)
-        VALUES ('schema_version', '${CURRENT_SCHEMA_VERSION}')
-        ON CONFLICT(key) DO UPDATE SET value = excluded.value;
-      `);
+      await runMigrations(db, version, CURRENT_SCHEMA_VERSION);
     }
     _db = db;
     return db;

@@ -2,15 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
-import { ImageBackground, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button } from "@/src/components/ui";
 import { useTheme } from "@/src/theme/ThemeContext";
 import { radius, spacing, weight } from "@/src/theme/tokens";
-
-const HERO =
-  "https://images.unsplash.com/photo-1674162406360-df5ec5eb97e4?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwxfHxzdHVkZW50JTIwZGVzayUyMG1pbmltYWxpc3QlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzgyNTg0Njg0fDA&ixlib=rb-4.1.0&q=85";
 
 export default function Welcome() {
   const router = useRouter();
@@ -18,16 +15,11 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
-      <ImageBackground
-        source={{ uri: HERO }}
+      <LinearGradient
+        colors={["#1a3a6b", "#0d1f3c", "#000000"]}
+        locations={[0, 0.45, 1]}
         style={{ flex: 1 }}
-        resizeMode="cover"
       >
-        <LinearGradient
-          colors={["rgba(0,0,0,0.05)", "rgba(0,0,0,0.35)", "rgba(0,0,0,0.85)"]}
-          locations={[0, 0.5, 1]}
-          style={{ flex: 1 }}
-        >
           <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
             <View
               style={{ flex: 1, justifyContent: "space-between", padding: spacing.xl }}
@@ -123,7 +115,6 @@ export default function Welcome() {
             </View>
           </SafeAreaView>
         </LinearGradient>
-      </ImageBackground>
     </View>
   );
 }

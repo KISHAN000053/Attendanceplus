@@ -1,13 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/src/theme/ThemeContext";
 import { radius, spacing, weight } from "@/src/theme/tokens";
-
-const AI_IMG = "https://images.pexels.com/photos/8386437/pexels-photo-8386437.jpeg";
 
 export default function AIScreen() {
   const { colors } = useTheme();
@@ -27,15 +24,17 @@ export default function AIScreen() {
       >
         <View
           style={{
-            width: 260,
-            height: 260,
+            width: 160,
+            height: 160,
             borderRadius: radius.xl,
-            overflow: "hidden",
+            backgroundColor: colors.surfaceSecondary,
             borderWidth: 1,
             borderColor: colors.border,
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <Image source={{ uri: AI_IMG }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Ionicons name="sparkles" size={64} color={colors.calendarEvents} />
         </View>
         <View
           style={{

@@ -2,7 +2,6 @@ import { BottomSheetBackdrop, BottomSheetModal, BottomSheetView } from "@gorhom/
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Image } from "expo-image";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   Pressable,
@@ -37,9 +36,6 @@ import {
 } from "@/src/lib/date";
 import { useTheme } from "@/src/theme/ThemeContext";
 import { radius, shadow, spacing, weight } from "@/src/theme/tokens";
-
-const EMPTY_IMG =
-  "https://images.unsplash.com/photo-1632429966927-12c46c16f130?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwyfHxlbXB0eSUyMGNoYWlyJTIwc3VubGlnaHQlMjBhZXN0aGV0aWN8ZW58MHx8fHwxNzg1MzA3MjA2fDA&ixlib=rb-4.1.0&q=85";
 
 export default function TodayScreen() {
   const router = useRouter();
@@ -502,15 +498,17 @@ function EmptyState({
     >
       <View
         style={{
-          width: 220,
-          height: 220,
+          width: 120,
+          height: 120,
           borderRadius: radius.xl,
-          overflow: "hidden",
+          backgroundColor: colors.surfaceSecondary,
           borderWidth: 1,
           borderColor: colors.border,
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
-        <Image source={{ uri: EMPTY_IMG }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Ionicons name="calendar-outline" size={52} color={colors.muted} />
       </View>
       <Text
         style={{
