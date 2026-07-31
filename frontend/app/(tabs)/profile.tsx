@@ -31,7 +31,6 @@ export default function ProfileTab() {
   const toast = useToast();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [semester, setSemester] = useState<Semester | null>(null);
   const [semList, setSemList] = useState<Semester[]>([]);
   const [overall, setOverall] = useState<{ percentage: number; total_held: number; present: number; absent: number } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -45,7 +44,6 @@ export default function ProfileTab() {
     ]);
     setProfile(p);
     setForm(p);
-    setSemester(s);
     setSemList(list);
     if (s) {
       const stat = await overallStats(s.id);
@@ -129,7 +127,7 @@ export default function ProfileTab() {
         <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.md }}>
           <Text style={{ color: colors.muted, fontSize: 13 }}>Profile</Text>
           <Text style={{ color: colors.onSurface, fontSize: 26, fontWeight: weight.bold, letterSpacing: -0.4 }}>
-            Your account
+            Attendance+
           </Text>
         </View>
       </SafeAreaView>
@@ -355,11 +353,14 @@ export default function ProfileTab() {
               onPress={() =>
                 Alert.alert(
                   "Attendance+",
-                  "Version 1.0 — an offline attendance manager built with SQLite. No login. No cloud.",
+                  "Version 1.0 — an offline attendance manager built with SQLite. No login. No cloud. Made by Kishan.",
                 )
               }
             />
           </Card>
+          <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center" }}>
+            Offline-only · Made by Kishan
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

@@ -308,7 +308,7 @@ export default function TodayScreen() {
           >
             <Ionicons name="alert-circle" size={16} color={colors.warning} />
             <Text style={{ color: colors.warning, fontSize: 12, fontWeight: weight.medium, flex: 1 }}>
-              This day hasn't happened yet — attendance marking is disabled.
+              This day has not happened yet — attendance marking is disabled.
             </Text>
           </View>
         ) : null}

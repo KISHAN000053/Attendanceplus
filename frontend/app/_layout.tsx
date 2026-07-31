@@ -9,7 +9,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ToastProvider } from "@/src/components/Toast";
 import { initDB } from "@/src/db";
-import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { ThemeProvider, useTheme } from "@/src/theme/ThemeContext";
 
 // Suppress noisy dev logs so the preview stays clean.
@@ -32,37 +31,34 @@ function ThemedContainer({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontsError] = useIconFonts();
-  const [dbReady, setDbReady] = useState(false);
+  const [bootReady, setBootReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+
     (async () => {
       try {
-        // Race against a soft timeout so a hanging web SQLite worker doesn't
-        // wedge the whole app on preview. On native, opening the DB is fast.
-        await Promise.race([
-          initDB(),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("DB init timeout")), 6000)),
-        ]);
-      } catch (e) {
-        console.warn("DB init failed / timed out", e);
+        await initDB();
+      } catch (error) {
+        console.warn("DB init failed; continuing offline", error);
       } finally {
-        if (!cancelled) setDbReady(true);
+        if (!cancelled) {
+          try {
+            await SplashScreen.hideAsync();
+          } catch {
+            // Splash may already be hidden or not available; continue anyway.
+          }
+          setBootReady(true);
+        }
       }
     })();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  useEffect(() => {
-    if ((fontsLoaded || fontsError) && dbReady) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [fontsLoaded, fontsError, dbReady]);
-
-  if ((!fontsLoaded && !fontsError) || !dbReady) return null;
+  if (!bootReady) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

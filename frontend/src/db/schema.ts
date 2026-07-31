@@ -4,6 +4,14 @@ export const SCHEMA_SQL = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE IF NOT EXISTS schema_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('schema_version', '2');
+INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('app_name', 'Attendance+');
+INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('offline_mode', '1');
+
 CREATE TABLE IF NOT EXISTS semester (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,

@@ -8,7 +8,7 @@ import * as Sharing from "expo-sharing";
 import { getDB, resetDB } from "../db";
 import { regenerateAllSessions } from "../db/repo";
 
-const VERSION = 1;
+const CURRENT_BACKUP_VERSION = 2;
 
 const TABLES = [
   "semester",
@@ -24,7 +24,7 @@ export async function exportBackup(): Promise<string> {
   const db = getDB();
   const payload: Record<string, unknown> = {
     _app: "Attendance+",
-    _version: VERSION,
+    _version: CURRENT_BACKUP_VERSION,
     _exported_at: new Date().toISOString(),
   };
   for (const t of TABLES) {
@@ -42,7 +42,7 @@ export async function exportBackup(): Promise<string> {
 
 interface BackupPayload {
   _app?: string;
-  _version?: number;
+  _version?: number | string;
   [table: string]: unknown;
 }
 
@@ -71,8 +71,12 @@ export async function importBackup(): Promise<{ ok: boolean; message: string }> 
   } catch (e) {
     return { ok: false, message: "Invalid JSON backup file" };
   }
-  if (payload._app !== "Attendance+") {
+  const backupVersion = Number(payload._version ?? 1);
+  if (payload._app !== "Attendance+" && payload._app !== "attendance_plus") {
     return { ok: false, message: "Not an Attendance+ backup file" };
+  }
+  if (backupVersion > CURRENT_BACKUP_VERSION) {
+    return { ok: false, message: "This backup was created by a newer Attendance+ version" };
   }
 
   await resetDB();

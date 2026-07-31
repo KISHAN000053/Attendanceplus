@@ -90,14 +90,38 @@ export interface UserProfile {
 
 // DB singleton -------------------------------------------------------------
 
+export const CURRENT_SCHEMA_VERSION = 2;
+const DB_NAME = "attendance_plus.db";
+
 let _db: SQLite.SQLiteDatabase | null = null;
+let _dbInitPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export async function initDB(): Promise<SQLite.SQLiteDatabase> {
   if (_db) return _db;
-  const db = await SQLite.openDatabaseAsync("attendance_plus.db");
-  await db.execAsync(SCHEMA_SQL);
-  _db = db;
-  return db;
+  if (_dbInitPromise) return _dbInitPromise;
+
+  _dbInitPromise = (async () => {
+    const db = await SQLite.openDatabaseAsync(DB_NAME);
+    await db.execAsync(SCHEMA_SQL);
+    const versionRow = await db.getFirstAsync<{ value: string }>(
+      `SELECT value FROM schema_meta WHERE key = 'schema_version'`,
+    );
+    const version = Number(versionRow?.value ?? 0);
+    if (version < CURRENT_SCHEMA_VERSION) {
+      await db.execAsync(`
+        INSERT INTO schema_meta (key, value)
+        VALUES ('schema_version', '${CURRENT_SCHEMA_VERSION}')
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+      `);
+    }
+    _db = db;
+    return db;
+  })().catch((error) => {
+    _dbInitPromise = null;
+    throw error;
+  });
+
+  return _dbInitPromise;
 }
 
 export function getDB(): SQLite.SQLiteDatabase {
@@ -115,6 +139,7 @@ export async function resetDB() {
     DROP TABLE IF EXISTS holiday;
     DROP TABLE IF EXISTS semester;
     DROP TABLE IF EXISTS user_profile;
+    DROP TABLE IF EXISTS schema_meta;
   `);
   await db.execAsync(SCHEMA_SQL);
 }

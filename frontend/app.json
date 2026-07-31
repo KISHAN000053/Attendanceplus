@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
+    "name": "Attendance+",
+    "slug": "attendance-plus",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "attendanceplus",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.attendanceplus.sn7ixc",
+      "bundleIdentifier": "com.attendanceplus.app",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Attach photos to your courses",
         "NSDocumentsFolderUsageDescription": "Save your attendance backups"
@@ -22,7 +22,7 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.attendanceplus.sn7ixc",
+      "package": "com.attendanceplus.app",
       "permissions": ["READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"]
     },
     "web": {
