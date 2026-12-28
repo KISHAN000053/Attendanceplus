@@ -19,3 +19,22 @@ jobs:
           node-version: '24'
       - name: Test actual import entry point against synthetic SQLite
         run: node --test frontend/tests/backup.test.mjs
+
+  expo-web-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked Expo dependencies
+        run: corepack yarn install --frozen-lockfile --non-interactive
+      - name: Build offline web bundle
+        run: corepack yarn expo export --platform web --output-dir dist
