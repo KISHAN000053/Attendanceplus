@@ -48,3 +48,23 @@ Join our community of developers creating universal apps.
 
 - [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
 - [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+
+## Offline backup regression tests
+
+Use Node.js 24 or newer to run the import regression suite without installing
+Expo dependencies:
+
+```sh
+# From the repository root
+node --test frontend/tests/backup.test.mjs
+```
+
+The tests invoke the real backup import entry point using only synthetic records
+and a temporary in-memory SQLite database (native document-picker/file access is
+mocked). They cover malformed backups, foreign-key integrity, rollback on
+insertion failures, exact attendance/note restoration, schema metadata
+preservation, the supported legacy marker and in-memory web rollback.
+A backup remains a JSON export of the original table format. Required attendance
+tables must be present; incomplete/malformed backups are rejected without
+committing destructive changes. Native device document-picker/restore testing
+is still required before shipping.

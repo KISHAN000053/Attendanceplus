@@ -143,7 +143,23 @@ class FakeDB {
   }
 
   async getAllAsync<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+    // Backup validation checks references before writes in the web preview.
+    if (sql.trim().toLowerCase() === "pragma foreign_key_check") return [];
     return select(sql, params) as T[];
+  }
+
+  async withExclusiveTransactionAsync(task: (txn: FakeDB) => Promise<void>): Promise<void> {
+    const before = Object.fromEntries(Object.entries(store).map(([table, rows]) => [table, rows.map((row) => ({ ...row }))]));
+    const previousCounters = { ...counters };
+    try {
+      await task(this);
+    } catch (error) {
+      for (const table of Object.keys(store)) delete store[table];
+      Object.assign(store, before);
+      for (const table of Object.keys(counters)) delete counters[table];
+      Object.assign(counters, previousCounters);
+      throw error;
+    }
   }
 
   async getFirstAsync<T>(sql: string, params: unknown[] = []): Promise<T | null> {
