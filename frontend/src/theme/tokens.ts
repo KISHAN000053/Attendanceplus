@@ -35,6 +35,7 @@ export interface ColorTokens {
   calendarShortHoliday: string;
   calendarExam: string;
   calendarEvents: string;
+  calendarPlanning: string;
   attendancePresent: string;
   attendanceAbsent: string;
   attendanceCancelled: string;

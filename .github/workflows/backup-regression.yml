@@ -36,5 +36,7 @@ jobs:
           node-version: '22'
       - name: Install locked Expo dependencies
         run: corepack yarn install --frozen-lockfile --non-interactive
+      - name: Typecheck application
+        run: corepack yarn tsc --noEmit
       - name: Build offline web bundle
         run: corepack yarn expo export --platform web --output-dir dist
