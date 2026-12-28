@@ -492,7 +492,7 @@ function select(rawSql: string, params: unknown[]): Row[] {
       }
     }
     return filtered
-      .map((r) => {
+      .map<Row>((r) => {
         const c = (store.course ?? []).find((c) => c.id === r.course_id) as
           | (Course & Row)
           | undefined;

@@ -1,6 +1,7 @@
 // Course resource file handling — copy picked files into app documents dir,
 // delete orphans when a course is removed, etc.
 
+import type Ionicons from "@expo/vector-icons/Ionicons";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
@@ -178,7 +179,7 @@ export function resourceIcon(r: {
   mime: string | null;
   link_kind: LinkKind | null;
   name: string;
-}): { name: keyof typeof import("@expo/vector-icons/Ionicons").glyphMap; color?: string } {
+}): { name: keyof typeof Ionicons.glyphMap; color?: string } {
   if (r.kind === "link") {
     if (r.link_kind === "youtube") return { name: "logo-youtube" };
     if (r.link_kind === "drive") return { name: "cloud-outline" };
